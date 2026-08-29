@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - GuruBhavan Restaurant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='images/logo.jpg') }}"
+                 height="40" style="border-radius:50%; vertical-align:middle; margin-right:10px;">
+            GuruBhavan Restaurant
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/new_bill">New Bill</a>
+            {% if session['role'] == 'admin' %}
+            <a href="/menu">Menu</a>
+            {% endif %}
+            <a href="/reports">Reports</a>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h2>📊 Reports & Analytics</h2>
+
+<!-- REPORT TABS -->
+<div class="report-tabs">
+    <a href="/reports?type=daily"
+       class="report-tab {% if report_type == 'daily' %}active{% endif %}">
+        📅 Daily Report
+    </a>
+    <a href="/reports?type=weekly"
+       class="report-tab {% if report_type == 'weekly' %}active{% endif %}">
+        📆 Weekly Report
+    </a>
+    <a href="/reports?type=monthly"
+       class="report-tab {% if report_type == 'monthly' %}active{% endif %}">
+        🗓️ Monthly Report
+    </a>
+</div>
+        </div>
+
+        <!-- STAT CARDS -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon">💰</div>
+                <div class="stat-info">
+                    <h3>Total Revenue</h3>
+                    <p>Rs. {{ total_revenue }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🧾</div>
+                <div class="stat-info">
+                    <h3>Total Bills</h3>
+                    <p>{{ total_bills }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📅</div>
+                <div class="stat-info">
+                    <h3>Today's Revenue</h3>
+                    <p>Rs. {{ today_revenue }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🧾</div>
+                <div class="stat-info">
+                    <h3>Today's Bills</h3>
+                    <p>{{ today_bills }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHARTS ROW -->
+        <div class="charts-row">
+            <div class="chart-box">
+                <h3>📈 Weekly Revenue</h3>
+                <canvas id="weeklyChart"></canvas>
+            </div>
+            <div class="chart-box">
+                <h3>💳 Payment Methods</h3>
+                <canvas id="paymentChart"></canvas>
+            </div>
+        </div>
+
+        <!-- SEARCH BILLS -->
+        <div class="search-box-container">
+            <h3>🔍 Search Bills</h3>
+            <form method="GET" action="/reports">
+                <div class="search-row">
+                    <input type="text"
+                           name="search"
+                           placeholder="Search by Bill No (e.g. GBH-0001)"
+                           value="{{ search_query or '' }}"
+                           class="search-input">
+                    <input type="date"
+                           name="date"
+                           value="{{ date_filter or '' }}"
+                           class="date-input">
+                    <button type="submit" class="btn-search">🔍 Search</button>
+                    <a href="/reports" class="btn-clear-search">✕ Clear</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- SALES HISTORY TABLE -->
+        <div class="sales-history-box">
+            <h3>📋 {{ report_title }}
+    <span class="total-count">
+        ({{ period_bills }} bills — Rs. {{ period_revenue }})
+    </span>
+</h3>
+            {% if all_bills %}
+            <table class="bills-table">
+                <thead>
+                    <tr>
+                        <th>Bill No</th>
+                        <th>Amount</th>
+                        <th>GST</th>
+                        <th>Payment</th>
+                        <th>Date & Time</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bill in all_bills %}
+                    <tr>
+                        <td><strong>{{ bill['bill_number'] }}</strong></td>
+                        <td>Rs. {{ bill['total'] }}</td>
+                        <td>
+                            {% if bill['gst_enabled'] %}
+                            <span class="badge-gst">GST ✅</span>
+                            {% else %}
+                            <span class="badge-no-gst">No GST</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {{ bill['payment_method'] }}">
+                                {{ bill['payment_method'].upper() }}
+                            </span>
+                        </td>
+                        <td>{{ bill['created_at'] }}</td>
+                        <td class="action-col">
+                            <a href="/receipt/{{ bill['id'] }}"
+                               class="btn-view">👁️ View</a>
+                            {% if session['role'] == 'admin' %}
+                            <a href="/delete_bill/{{ bill['id'] }}"
+                               class="btn-delete"
+                               onclick="return confirm('Delete Bill {{ bill['bill_number'] }}? This cannot be undone!')">
+                                🗑️ Delete
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-msg">
+                <p>No bills found!</p>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+<script>
+    // ── WEEKLY BAR CHART ──
+    const weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+    new Chart(weeklyCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ weekly_labels | tojson }},
+            datasets: [{
+                label: 'Revenue (Rs.)',
+                data: {{ weekly_data | tojson }},
+                backgroundColor: '#f5a623',
+                borderColor: '#e0951f',
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'Rs.' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // ── PAYMENT PIE CHART ──
+    const payCtx = document.getElementById('paymentChart').getContext('2d');
+    new Chart(payCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ payment_labels | tojson }},
+            datasets: [{
+                data: {{ payment_data | tojson }},
+                backgroundColor: ['#27ae60', '#3498db', '#f5a623'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

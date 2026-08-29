@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - GuruBhavan Restaurant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='images/logo.jpg') }}"
+                 height="40"
+                 style="border-radius: 50%; margin-right: 10px; vertical-align: middle;">
+            GuruBhavan Restaurant
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/new_bill">New Bill</a>
+            <a href="/menu">Menu</a>
+            <a href="/reports">Reports</a>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+
+        <!-- WELCOME -->
+        <div class="page-header">
+            <h2>👋 Welcome, {{ session['username'] }}!</h2>
+            <p>{{ today_date }}</p>
+        </div>
+
+        <!-- STAT CARDS -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon">💰</div>
+                <div class="stat-info">
+                    <h3>Today's Revenue</h3>
+                    <p>Rs. {{ today_revenue }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🧾</div>
+                <div class="stat-info">
+                    <h3>Bills Today</h3>
+                    <p>{{ today_bills }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-info">
+                    <h3>Total Revenue</h3>
+                    <p>Rs. {{ total_revenue }}</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🧾</div>
+                <div class="stat-info">
+                    <h3>Total Bills</h3>
+                    <p>{{ total_bills }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- QUICK ACTIONS -->
+        <div class="quick-actions">
+            <h2>Quick Actions</h2>
+            <div class="action-buttons">
+                <a href="/new_bill" class="action-btn">🧾 New Bill</a>
+                <a href="/menu" class="action-btn">🍽️ Manage Menu</a>
+                <a href="/reports" class="action-btn">📊 View Reports</a>
+                <a href="/reports" class="action-btn">🔍 Search Bills</a>
+            </div>
+        </div>
+
+        <!-- RECENT BILLS -->
+        <div class="recent-bills">
+            <h2>Recent Bills</h2>
+            {% if recent_bills %}
+            <table class="bills-table">
+                <thead>
+                    <tr>
+                        <th>Bill No</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Date & Time</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bill in recent_bills %}
+                    <tr>
+                        <td>{{ bill['bill_number'] }}</td>
+                        <td>Rs. {{ bill['total'] }}</td>
+                        <td>
+                            <span class="badge {{ bill['payment_method'] }}">
+                                {{ bill['payment_method'].upper() }}
+                            </span>
+                        </td>
+                        <td>{{ bill['created_at'] }}</td>
+                        <td class="action-col">
+    <a href="/receipt/{{ bill['id'] }}"
+       class="btn-view">👁 View</a>
+    {% if session['role'] == 'admin' %}
+    <a href="/delete_bill/{{ bill['id'] }}"
+       class="btn-delete"
+       onclick="return confirm('Delete this bill?')">
+        🗑 Delete
+    </a>
+    {% endif %}
+</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-msg">
+                <p>No bills generated yet!</p>
+                <a href="/new_bill" class="btn-primary">+ Create First Bill</a>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+</body>
+</html>

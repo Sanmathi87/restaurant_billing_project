@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Billing System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='images/logo.jpg') }}"
+                 height="45" style="border-radius: 50%; margin-right: 10px; vertical-align: middle;">
+            GURUBHAVAN RESTAURANT BILLING SYSTEM
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/new_bill">New Bill</a>
+            <a href="/menu">Menu</a>
+            <a href="/reports">Reports</a>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+
+        <!-- WELCOME BANNER -->
+        <div class="welcome-banner">
+            <h1>Welcome to GuruBhavan Restaurant </h1>
+            <p>Manage your bills quickly and easily</p>
+            <a href="#" class="btn-primary">+ New Bill</a>
+        </div>
+
+        <!-- STAT CARDS -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon">💰</div>
+                <div class="stat-info">
+                    <h3>Today's Revenue</h3>
+                    <p>Rs. 0</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🧾</div>
+                <div class="stat-info">
+                    <h3>Bills Today</h3>
+                    <p>0</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-info">
+                    <h3>Total Revenue</h3>
+                    <p>Rs. 0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- QUICK ACTIONS -->
+        <div class="quick-actions">
+            <h2>Quick Actions</h2>
+            <div class="action-buttons">
+                <a href="#" class="action-btn">🧾 New Bill</a>
+                <a href="#" class="action-btn">🍽️ Manage Menu</a>
+                <a href="#" class="action-btn">📊 View Reports</a>
+                <a href="#" class="action-btn">🔍 Search Bills</a>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

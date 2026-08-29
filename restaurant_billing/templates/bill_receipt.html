@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bill Receipt - GuruBhavan Restaurant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='images/logo.jpg') }}"
+                 height="40" style="border-radius:50%; vertical-align:middle; margin-right:10px;">
+            GuruBhavan Restaurant
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/new_bill">New Bill</a>
+            <a href="/menu">Menu</a>
+            <a href="/reports">Reports</a>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="receipt-wrapper">
+
+            <!-- RECEIPT BOX -->
+            <div class="receipt-box" id="receiptBox">
+
+                <!-- HEADER -->
+                <div class="receipt-header">
+                    <img src="{{ url_for('static', filename='images/logo.jpg') }}"
+                         height="70" style="border-radius:50%; margin-bottom:10px;">
+                    <h2>GuruBhavan Restaurant</h2>
+                    <p>Velagoundampatty,Namakkal,Tamil Nadu</p>
+                    <p>Phone: 7373768435</p>
+                    <div class="receipt-divider">--------------------------------</div>
+                </div>
+
+                <!-- BILL INFO -->
+                <div class="receipt-info">
+                    <div class="receipt-row">
+                        <span>Bill No:</span>
+                        <span><strong>{{ bill['bill_number'] }}</strong></span>
+                    </div>
+                    <div class="receipt-row">
+                        <span>Date:</span>
+                        <span>{{ bill['created_at'] }}</span>
+                    </div>
+                    <div class="receipt-row">
+                        <span>Cashier:</span>
+                        <span>{{ session['username'] }}</span>
+                    </div>
+                    <div class="receipt-row">
+                        <span>Payment:</span>
+                        <span>{{ bill['payment_method'] }}</span>
+                    </div>
+                </div>
+
+                <div class="receipt-divider">--------------------------------</div>
+
+                <!-- ITEMS TABLE -->
+                <table class="receipt-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Qty</th>
+                            <th>Price</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in bill_items %}
+                        <tr>
+                            <td>{{ item['name'] }}</td>
+                            <td>{{ item['quantity'] }}</td>
+                            <td>Rs. {{ item['price'] }}</td>
+                            <td>Rs. {{ item['subtotal'] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <div class="receipt-divider">--------------------------------</div>
+
+                <!-- TOTALS -->
+                <div class="receipt-totals">
+                    <div class="receipt-row">
+                        <span>Subtotal:</span>
+                        <span>Rs. {{ subtotal }}</span>
+                    </div>
+                    {% if bill['gst_enabled'] %}
+                    <div class="receipt-row">
+                        <span>GST (5%):</span>
+                        <span>Rs. {{ gst_amount }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="receipt-row total-final">
+                        <span>TOTAL:</span>
+                        <span>Rs. {{ bill['total'] }}</span>
+                    </div>
+                </div>
+
+                <div class="receipt-divider">--------------------------------</div>
+
+                <!-- FOOTER -->
+                <div class="receipt-footer">
+                    <p>Thank you for dining with us! 🙏</p>
+                    <p>Please visit again!</p>
+                </div>
+
+            </div>
+
+            <!-- ACTION BUTTONS -->
+            <div class="receipt-actions">
+                <button onclick="printReceipt()" class="btn-print">🖨️ Print Receipt</button>
+                <a href="/new_bill" class="btn-new-bill">+ New Bill</a>
+                <a href="/dashboard" class="btn-dashboard">Dashboard</a>
+            </div>
+
+        </div>
+    </div>
+
+<script>
+    function printReceipt() {
+        let printContent = document.getElementById('receiptBox').innerHTML;
+        let originalContent = document.body.innerHTML;
+        document.body.innerHTML = printContent;
+        window.print();
+        document.body.innerHTML = originalContent;
+        location.reload();
+    }
+</script>
+
+</body>
+</html>

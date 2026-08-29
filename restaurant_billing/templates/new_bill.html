@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Bill - GuruBhavan Restaurant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='images/logo.jpg') }}"
+                 height="40" style="border-radius:50%; vertical-align:middle; margin-right:10px;">
+            GuruBhavan Restaurant
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/new_bill">New Bill</a>
+            <a href="/menu">Menu</a>
+            <a href="/reports">Reports</a>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2 class="page-title">🧾 New Bill</h2>
+
+        <div class="bill-layout">
+
+            <!-- LEFT: Menu Items -->
+            <div class="menu-panel">
+                <h3>Menu Items</h3>
+
+                <!-- Search Box -->
+                <input type="text"
+                       id="searchBox"
+                       placeholder="🔍 Search item..."
+                       class="search-box"
+                       onkeyup="searchItems()">
+
+                <!-- Category Filter -->
+                <div class="category-filter">
+                    <button class="cat-btn active" onclick="filterCategory('All')">All</button>
+                    <button class="cat-btn" onclick="filterCategory('Starters')">Starters</button>
+                    <button class="cat-btn" onclick="filterCategory('Main Course')">Main Course</button>
+                    <button class="cat-btn" onclick="filterCategory('Breads')">Breads</button>
+                    <button class="cat-btn" onclick="filterCategory('Drinks')">Drinks</button>
+                    <button class="cat-btn" onclick="filterCategory('Desserts')">Desserts</button>
+                </div>
+
+                <!-- Menu Items List -->
+                <div class="menu-items-list" id="menuList">
+                    {% for item in menu_items %}
+                    <div class="menu-item-card" data-category="{{ item['category'] }}" data-name="{{ item['name'] }}">
+                        <div class="item-info">
+                            <span class="item-name">{{ item['name'] }}</span>
+                            <span class="item-category">{{ item['category'] }}</span>
+                        </div>
+                        <div class="item-right">
+                            <span class="item-price">Rs. {{ item['price'] }}</span>
+                            <button class="btn-add"
+                                    onclick="addItem({{ item['id'] }}, '{{ item['name'] }}', {{ item['price'] }})">
+                                + Add
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- RIGHT: Current Bill -->
+            <div class="bill-panel">
+                <h3>Current Bill</h3>
+
+                <!-- Bill Items Table -->
+                <div class="bill-items-container">
+                    <table class="bill-table" id="billTable">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Price</th>
+                                <th>Qty</th>
+                                <th>Total</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="billBody">
+                            <!-- Items added here by JavaScript -->
+                        </tbody>
+                    </table>
+                    <p class="empty-bill" id="emptyMsg">No items added yet</p>
+                </div>
+
+                <!-- Bill Summary -->
+                <div class="bill-summary">
+
+                    <div class="summary-row">
+                        <span>Subtotal:</span>
+                        <span id="subtotal">Rs. 0.00</span>
+                    </div>
+
+                    <!-- GST Toggle -->
+                    <div class="summary-row gst-row">
+                        <span>
+                            GST (5%)
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="gstToggle" onchange="calculateTotal()">
+                                <span class="slider"></span>
+                            </label>
+                        </span>
+                        <span id="gstAmount">Rs. 0.00</span>
+                    </div>
+
+                    <div class="summary-row total-row">
+                        <span>TOTAL:</span>
+                        <span id="totalAmount">Rs. 0.00</span>
+                    </div>
+                </div>
+
+                <!-- Payment Method -->
+                <div class="payment-section">
+                    <label class="section-label">Payment Method:</label>
+                    <div class="payment-buttons">
+                        <button class="pay-btn active" onclick="selectPayment('Cash', this)">💵 Cash</button>
+                        <button class="pay-btn" onclick="selectPayment('Card', this)">💳 Card</button>
+                        <button class="pay-btn" onclick="selectPayment('UPI', this)">📱 UPI</button>
+                    </div>
+                </div>
+
+                <!-- Cash Change Calculator -->
+                <div class="cash-section" id="cashSection">
+                    <label class="section-label">Cash Received:</label>
+                    <input type="number"
+                           id="cashReceived"
+                           placeholder="Enter amount"
+                           class="cash-input"
+                           oninput="calculateChange()">
+                    <div class="change-display" id="changeDisplay">
+                        Change: Rs. 0.00
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="bill-actions">
+                    <button class="btn-clear" onclick="clearBill()">🗑️ Clear Bill</button>
+                    <button class="btn-generate" onclick="generateBill()">Generate Bill ✅</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden form to submit bill -->
+    <form id="billForm" method="POST" action="/generate_bill">
+        <input type="hidden" id="formItems" name="items">
+        <input type="hidden" id="formTotal" name="total">
+        <input type="hidden" id="formGst" name="gst_enabled">
+        <input type="hidden" id="formPayment" name="payment_method">
+    </form>
+
+<script>
+    // ── VARIABLES ──
+    let billItems = [];
+    let selectedPayment = 'Cash';
+
+    // ── ADD ITEM TO BILL ──
+    function addItem(id, name, price) {
+        let existing = billItems.find(i => i.id === id);
+        if (existing) {
+            existing.qty += 1;
+        } else {
+            billItems.push({ id: id, name: name, price: price, qty: 1 });
+        }
+        renderBill();
+    }
+
+    // ── RENDER BILL TABLE ──
+    function renderBill() {
+        let tbody = document.getElementById('billBody');
+        let emptyMsg = document.getElementById('emptyMsg');
+        tbody.innerHTML = '';
+
+        if (billItems.length === 0) {
+            emptyMsg.style.display = 'block';
+        } else {
+            emptyMsg.style.display = 'none';
+        }
+
+        billItems.forEach((item, index) => {
+            let row = `<tr>
+                <td>${item.name}</td>
+                <td>Rs. ${item.price.toFixed(2)}</td>
+                <td>
+                    <div class="qty-control">
+                        <button onclick="changeQty(${index}, -1)">−</button>
+                        <span>${item.qty}</span>
+                        <button onclick="changeQty(${index}, 1)">+</button>
+                    </div>
+                </td>
+                <td>Rs. ${(item.price * item.qty).toFixed(2)}</td>
+                <td><button class="btn-remove" onclick="removeItem(${index})">✕</button></td>
+            </tr>`;
+            tbody.innerHTML += row;
+        });
+        calculateTotal();
+    }
+
+    // ── CHANGE QUANTITY ──
+    function changeQty(index, change) {
+        billItems[index].qty += change;
+        if (billItems[index].qty <= 0) {
+            billItems.splice(index, 1);
+        }
+        renderBill();
+    }
+
+    // ── REMOVE ITEM ──
+    function removeItem(index) {
+        billItems.splice(index, 1);
+        renderBill();
+    }
+
+    // ── CALCULATE TOTAL ──
+    function calculateTotal() {
+        let subtotal = billItems.reduce((sum, i) => sum + (i.price * i.qty), 0);
+        let gstEnabled = document.getElementById('gstToggle').checked;
+        let gst = gstEnabled ? subtotal * 0.05 : 0;
+        let total = subtotal + gst;
+
+        document.getElementById('subtotal').textContent = 'Rs. ' + subtotal.toFixed(2);
+        document.getElementById('gstAmount').textContent = 'Rs. ' + gst.toFixed(2);
+        document.getElementById('totalAmount').textContent = 'Rs. ' + total.toFixed(2);
+
+        calculateChange();
+    }
+
+    // ── CASH CHANGE CALCULATOR ──
+    function calculateChange() {
+        let totalText = document.getElementById('totalAmount').textContent;
+        let total = parseFloat(totalText.replace('Rs. ', ''));
+        let cash = parseFloat(document.getElementById('cashReceived').value) || 0;
+        let change = cash - total;
+
+        let display = document.getElementById('changeDisplay');
+        if (cash > 0) {
+            if (change >= 0) {
+                display.textContent = 'Change: Rs. ' + change.toFixed(2);
+                display.style.color = '#27ae60';
+            } else {
+                display.textContent = 'Short by: Rs. ' + Math.abs(change).toFixed(2);
+                display.style.color = '#e74c3c';
+            }
+        }
+    }
+
+    // ── SELECT PAYMENT METHOD ──
+    function selectPayment(method, btn) {
+        selectedPayment = method;
+        document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // Show/hide cash section
+        let cashSection = document.getElementById('cashSection');
+        cashSection.style.display = method === 'Cash' ? 'block' : 'none';
+    }
+
+    // ── CLEAR BILL ──
+    function clearBill() {
+        billItems = [];
+        document.getElementById('cashReceived').value = '';
+        document.getElementById('gstToggle').checked = false;
+        renderBill();
+    }
+
+    // ── SEARCH ITEMS ──
+    function searchItems() {
+        let search = document.getElementById('searchBox').value.toLowerCase();
+        document.querySelectorAll('.menu-item-card').forEach(card => {
+            let name = card.getAttribute('data-name').toLowerCase();
+            card.style.display = name.includes(search) ? 'flex' : 'none';
+        });
+    }
+
+    // ── FILTER BY CATEGORY ──
+    function filterCategory(category) {
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+
+        document.querySelectorAll('.menu-item-card').forEach(card => {
+            let cat = card.getAttribute('data-category');
+            card.style.display = (category === 'All' || cat === category) ? 'flex' : 'none';
+        });
+    }
+
+    // ── GENERATE BILL ──
+    function generateBill() {
+        if (billItems.length === 0) {
+            alert('Please add items to the bill first!');
+            return;
+        }
+
+        let totalText = document.getElementById('totalAmount').textContent;
+        let total = parseFloat(totalText.replace('Rs. ', ''));
+        let gstEnabled = document.getElementById('gstToggle').checked ? 1 : 0;
+
+        document.getElementById('formItems').value = JSON.stringify(billItems);
+        document.getElementById('formTotal').value = total;
+        document.getElementById('formGst').value = gstEnabled;
+        document.getElementById('formPayment').value = selectedPayment;
+
+        document.getElementById('billForm').submit();
+    }
+</script>
+
+</body>
+</html>
